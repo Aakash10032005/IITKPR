@@ -1,0 +1,10 @@
+defaults:
+  k_retrieval: 5
+  similarity_threshold: 0.75
+  contradiction_threshold: 0.5
+  temporal_threshold: 0.5
+
+models:
+  claim_extractor: openai-gpt
+  contradiction_judge: openai-gpt
+  temporal_judge: openai-gpt
