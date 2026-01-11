@@ -1,255 +1,224 @@
----
+# KDSH 2026 - Track A: Long-Context Narrative Consistency System
 
-# Kharagpur Data Science Hackathon 2026
+A neuro-symbolic reasoning system that determines whether a hypothetical character backstory is **globally consistent** with a full novel (100k+ words).
 
-## Track A — Long-Context Narrative Consistency System
+## 🎯 What It Does
 
-This project builds a **reproducible reasoning system** to determine whether a **hypothetical backstory** for a character is **globally consistent** with a full novel (100k+ words).
+Given:
+- A full novel text (e.g., *The Count of Monte Cristo*, *In Search of the Castaways*)
+- A hypothetical backstory about a character
 
-We participate in **Track A**, using **Pathway’s Python framework** for long-context ingestion and retrieval, and a **neuro-symbolic reasoning pipeline** for final decisions.
-
----
-
-## 🧠 High-Level Idea
-
-For each example:
-
-1. **Input**
-
-   * Full novel text (no truncation)
-   * Hypothetical backstory (not part of the novel)
-
-2. **Process**
-
-   * Pathway ingests and indexes the full novel
-   * The backstory is decomposed into claims
-   * Relevant evidence is retrieved from the novel
-   * Claims are evaluated for contradiction and temporal consistency
-   * Final decision is made using explicit rules
-
-3. **Output**
-
-   * `1` → Backstory is **consistent**
-   * `0` → Backstory **contradicts** the narrative
+The system outputs:
+- `1` → Backstory is **consistent** with the novel
+- `0` → Backstory **contradicts** the narrative
 
 ---
 
-## 🏗️ Project Structure
+## 🚀 Quick Start
 
-```
-TEAMNAME_KDSH_2026/
-│
-├── README.md
-├── requirements.txt
-├── run_pipeline.py
-│
-├── config/
-│   └── config.yaml
-│
-├── src/
-│   ├── pipeline.py
-│   ├── pathway_index.py
-│   ├── retrieval.py
-│   ├── chunking.py
-│   ├── claims.py
-│   ├── contradiction.py
-│   ├── temporal.py
-│   ├── aggregation.py
-│   ├── llm_utils.py
-│   └── utils.py
-│
-├── data/
-│   ├── train.csv
-│   ├── test.csv
-│   └── novels/
-│
-└── outputs/
-    └── results.csv
-```
-
----
-
-## ⚠️ Environment Requirements (IMPORTANT)
-
-Pathway **does not run natively on Windows**.
-
-You **must** use:
-
-* **WSL2 (Ubuntu 22.04)**
-* **Python 3.10**
-* VS Code connected to WSL
-
-> Do **NOT** run this in Windows PowerShell.
-
----
-
-## 🚀 Setup Instructions (First Time)
-
-### 1️⃣ Install WSL2 + Ubuntu
-
-From **PowerShell (Admin)**:
-
-```powershell
-wsl --install
-```
-
-Restart when prompted, then install **Ubuntu 22.04 LTS** from the Microsoft Store.
-
----
-
-### 2️⃣ Open project in WSL + VS Code
-
-Open **Ubuntu terminal**, then:
-
+### 1. Clone & Navigate
 ```bash
-cd /mnt/c/Yash/IIT\ KGP/Kshitij_IITKGP
-code .
+cd e:\Kshitij_IITKGP
 ```
 
-In VS Code, confirm bottom-left shows:
-
-```
-WSL: Ubuntu
-```
-
----
-
-### 3️⃣ Create Python virtual environment
-
+### 2. Install Dependencies
 ```bash
-python3.10 -m venv .venv
-source .venv/bin/activate
-```
-
-Verify:
-
-```bash
-python --version
-# Python 3.10.x
-```
-
----
-
-### 4️⃣ Install dependencies
-
-```bash
-pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
----
+### 3. Set Up API Key
 
-## ▶️ Running the Pipeline
+Create a `.env` file in the project root:
+```
+OPENROUTER_API_KEY=your-openrouter-api-key-here
+```
 
-From the project root (inside WSL + venv):
+Get your API key from: https://openrouter.ai/keys
 
+### 4. Run the Pipeline
 ```bash
 python run_pipeline.py
 ```
 
-This will:
-
-* build a Pathway vector index over novels
-* process each backstory
-* generate predictions
-* write output to:
-
-```
-outputs/results.csv
+### 5. View Results
+```bash
+type outputs\results.csv
 ```
 
 ---
 
-## 📄 Output Format
+## 📂 Project Structure
 
-`outputs/results.csv`
+```
+Kshitij_IITKGP/
+├── .env                    # Your API key (create this)
+├── .env.example            # Template for environment variables
+├── requirements.txt        # Python dependencies
+├── run_pipeline.py         # Entry point
+├── config/
+│   └── config.yaml         # Model parameters & thresholds
+├── data/
+│   ├── train.csv           # Training examples (80 rows)
+│   ├── test.csv            # Test examples (60 rows)
+│   └── Books/              # Novel text files
+│       ├── In search of the castaways.txt
+│       └── The Count of Monte Cristo.txt
+├── src/
+│   ├── pipeline.py         # Main orchestration
+│   ├── pathway_index.py    # Vector indexing (semantic search)
+│   ├── retrieval.py        # Evidence retrieval
+│   ├── chunking.py         # Text chunking (800 words, 200 overlap)
+│   ├── claims.py           # Claim extraction from backstory
+│   ├── contradiction.py    # Contradiction detection
+│   ├── temporal.py         # Temporal consistency check
+│   ├── aggregation.py      # Final decision rules
+│   ├── llm_utils.py        # OpenRouter API client
+│   └── utils.py            # Utility functions
+└── outputs/
+    └── results.csv         # Predictions output
+```
 
+---
+
+## 🔧 Configuration
+
+Edit `config/config.yaml`:
+
+```yaml
+defaults:
+  k_retrieval: 5              # Top-k evidence chunks to retrieve
+  similarity_threshold: 0.75  # Minimum similarity for evidence
+  contradiction_threshold: 0.5 # Score above = contradiction
+  temporal_threshold: 0.5     # Score below = temporal issue
+```
+
+---
+
+## 🧠 How It Works
+
+```
+                    ┌─────────────────┐
+                    │   Backstory     │
+                    └────────┬────────┘
+                             ▼
+                    ┌─────────────────┐
+                    │ Claim Extraction│ (LLM)
+                    │ "Split into     │
+                    │  atomic facts"  │
+                    └────────┬────────┘
+                             ▼
+    ┌────────────────────────┴────────────────────────┐
+    │                                                  │
+    ▼                                                  ▼
+┌─────────────────┐                        ┌─────────────────┐
+│  Novel Index    │◄───── Query ──────────│    Each Claim   │
+│ (Vector Search) │                        └────────┬────────┘
+└────────┬────────┘                                 │
+         │                                          │
+         ▼                                          ▼
+┌─────────────────┐                        ┌─────────────────┐
+│    Evidence     │                        │ Contradiction   │ (LLM)
+│   Retrieval     │───────────────────────►│     Judge       │
+└─────────────────┘                        └────────┬────────┘
+                                                    │
+                                                    ▼
+                                           ┌─────────────────┐
+                                           │   Temporal      │ (LLM)
+                                           │   Consistency   │
+                                           └────────┬────────┘
+                                                    │
+                                                    ▼
+                                           ┌─────────────────┐
+                                           │  Aggregation    │ (Rules)
+                                           │  Final Decision │
+                                           └────────┬────────┘
+                                                    │
+                                                    ▼
+                                              0 or 1
+```
+
+---
+
+## 🔑 API Configuration
+
+This project uses **OpenRouter** for LLM access. OpenRouter provides access to multiple models through a single API.
+
+### Setting the API Key
+
+**Option 1: Environment File (Recommended)**
+```bash
+# Create .env file
+echo OPENROUTER_API_KEY=sk-or-v1-your-key > .env
+```
+
+**Option 2: Command Line (Temporary)**
+```powershell
+$env:OPENROUTER_API_KEY="sk-or-v1-your-key"
+python run_pipeline.py
+```
+
+### Model Used
+
+Default: `meta-llama/llama-3.2-3b-instruct:free`
+
+To change the model, edit `src/llm_utils.py`:
+```python
+DEFAULT_MODEL = "openai/gpt-3.5-turbo"  # or any OpenRouter model
+```
+
+### Rate Limits (Free Tier)
+
+- 50 requests/day
+- 16 requests/minute
+
+The system automatically falls back to **heuristic scoring** when rate limits are hit.
+
+---
+
+## 📊 Output Format
+
+`outputs/results.csv`:
 ```csv
 id,prediction
 95,1
 136,0
+59,1
 ...
 ```
 
-* `1` → consistent
-* `0` → contradict
-
----
-
-## 🧩 How Pathway Is Used (Track A Compliance)
-
-Pathway is used **meaningfully** as the system’s:
-
-* long-context document ingestion engine
-* chunking + embedding pipeline
-* vector index for evidence retrieval
-
-All reasoning and final decisions are handled **outside** Pathway in Python.
-
----
-
-## 🧠 Reasoning Architecture (Simplified)
-
-```
-Backstory
-   ↓
-Claim Extraction (LLM)
-   ↓
-Pathway Retrieval (Full Novel)
-   ↓
-Contradiction Judge (LLM)
-   ↓
-Temporal Consistency Judge (LLM)
-   ↓
-Neuro-Symbolic Aggregation (Rules)
-   ↓
-Final Label (0 / 1)
-```
-
----
-
-## ❌ Common Mistakes to Avoid
-
-* Running in **Windows PowerShell**
-* Using **Python 3.9 or 3.11**
-* Installing `pathway` on native Windows
-* Forgetting to activate `.venv`
-* Upgrading dependencies arbitrarily
+- `id`: Example identifier from test.csv
+- `prediction`: 1 (consistent) or 0 (contradict)
 
 ---
 
 ## 🛠️ Troubleshooting
 
-If you see:
-
-* “This is not the real Pathway package”
-  → You are **not in WSL**
-
-If `python --version` shows 3.9
-→ You are using system Python, not the venv
-
----
-
-## 👥 Team Workflow Notes
-
-* Infrastructure (Pathway, chunking) lives in `src/pathway_index.py`
-* LLM logic is isolated in:
-
-  * `claims.py`
-  * `contradiction.py`
-  * `temporal.py`
-* Final decisions are **rule-based** (`aggregation.py`)
-* Avoid adding extra LLM calls
+| Issue | Solution |
+|-------|----------|
+| `OPENROUTER_API_KEY not set` | Create `.env` file with your key |
+| `Rate limit exceeded` | Wait or add credits at openrouter.ai |
+| `No .txt files found` | Ensure novels are in `data/Books/` |
+| `ModuleNotFoundError` | Run `pip install -r requirements.txt` |
 
 ---
 
-## 📌 TL;DR (for teammates)
+## 📦 Dependencies
 
-```bash
-# Inside Ubuntu terminal
-cd /mnt/c/.../TEAMNAME_KDSH_2026
-source .venv/bin/activate
-python run_pipeline.py
-```
+- `openai>=1.0.0` - OpenRouter API client
+- `sentence-transformers` - Text embeddings
+- `pandas` - Data handling
+- `pyyaml` - Config parsing
+- `python-dotenv` - Environment variables
+- `numpy` - Vector operations
 
+---
 
+## 👥 Team
+
+**KDSH 2026 - Track A**
+
+---
+
+## 📄 License
+
+MIT
